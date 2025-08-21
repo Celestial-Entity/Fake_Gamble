@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Casino Games</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: url('dc0824e7-8553-47e0-87d2-ea1d5f912bd2.png') no-repeat center center fixed;
+      background-size: cover;
+      color: white;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.6);
+      z-index: -1;
+    }
+
+    .top-left-toggle {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+    }
+
+    .top-left-toggle button {
+      padding: 10px 15px;
+      margin: 5px;
+      font-size: 14px;
+      cursor: pointer;
+      background: #333;
+      color: white;
+      border: 1px solid #aaa;
+      border-radius: 5px;
+    }
+
+    .game-container {
+      display: none;
+      padding: 20px;
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    .active {
+      display: block;
+    }
+
+    /* Slot Machine Styles */
+    .slot-machine {
+      background: #333;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+      text-align: center;
+    }
+
+    .reels {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .reel {
+      width: 80px;
+      height: 80px;
+      font-size: 50px;
+      background: #222;
+      margin: 0 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .reel span {
+      position: absolute;
+      top: 0;
+      animation: spin 1s ease-in-out;
+    }
+
+    @keyframes spin {
+      0% { top: -100px; opacity: 0; }
+      50% { top: 40px; opacity: 1; }
+      100% { top: 0; }
+    }
+
+    .slot-machine button {
+      padding: 10px 20px;
+      font-size: 18px;
+      cursor: pointer;
+      background: gold;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+
+    .result, .balance {
+      margin-top: 10px;
+      font-size: 18px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    /* Plinko */
+    .plinko-container {
+      margin: 0 auto 30px auto;
+      width: 320px;
+      position: relative;
+      background: #eee;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      padding-bottom: 60px;
+    }
+
+    .plinko-grid {
+      position: relative;
+      width: 320px;
+      height: 280px;
+    }
+
+    .peg {
+      width: 12px;
+      height: 12px;
+      background: #555;
+      border-radius: 50%;
+      position: absolute;
+      box-shadow: 0 0 4px #222 inset;
+    }
+
+    .ball {
+      width: 20px;
+      height: 20px;
+      background: rgb(207, 66, 66);
+      border-radius: 50%;
+      position: absolute;
+      transition: top 0.3s ease, left 0.3s ease;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+      z-index: 10;
+    }
+
+    .slot-tray {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 320px;
+      height: 60px;
+      background: #ddd;
+      border-top: 3px solid #aaa;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 10px;
+      box-sizing: border-box;
+    }
+
+    .slot {
+      width: 40px;
+      height: 60px;
+      border-left: 2px solid #bbb;
+      border-right: 2px solid #bbb;
+      text-align: center;
+      font-weight: bold;
+      line-height: 60px;
+      color: #333;
+      user-select: none;
+    }
+
+    .slot:first-child { border-left: none; }
+    .slot:last-child { border-right: none; }
+
+    canvas {
+      background: #111;
+      display: block;
+      margin: 20px auto;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-left-toggle">
+    <button onclick="switchGame('slot')">🎰 Slot</button>
+    <button onclick="switchGame('plinko')">🪙 Plinko</button>
+    <button onclick="switchGame('roulette')">🎯 Roulette</button>
+  </div>
+
+  <!-- SLOT -->
+  <div class="game-container active" id="slot">
+    <h1>🎰 Slot Machine</h1>
+    <div class="slot-machine">
+      <div class="balance">Balance: <span id="balance">1000</span> coins</div>
+      <div class="reels">
+        <div class="reel" id="reel1">🍒</div>
+        <div class="reel" id="reel2">🍋</div>
+        <div class="reel" id="reel3">🍇</div>
+      </div>
+      <button onclick="spin()">Spin (100 coins)</button>
+      <div class="result" id="result"></div>
+    </div>
+  </div>
+
+  <!-- PLINKO -->
+  <div class="game-container" id="plinko">
+    <h1>🪙 Plinko</h1>
+    <div class="board">
+      <div class="slots">Slots: &nbsp; 0 &nbsp; 1 &nbsp; 2 &nbsp; 3 &nbsp; 4 &nbsp; 5 &nbsp; 6</div>
+      <div class="payouts">Payouts: 0x&nbsp;&nbsp; 1x&nbsp;&nbsp; 2x&nbsp;&nbsp; 5x&nbsp;&nbsp; 2x&nbsp;&nbsp; 1x&nbsp;&nbsp; 0x</div>
+    </div>
+    <div class="plinko-container">
+      <div class="plinko-grid" id="plinkoGrid"></div>
+      <div class="slot-tray" id="slotTray"></div>
+    </div>
+    <div class="game-controls">
+      <p>Balance: <span id="plinkoBalance">1000</span> coins</p>
+      <input type="number" id="betAmount" placeholder="Enter bet amount" min="1" />
+      <button onclick="playGame()">Drop Chip</button>
+    </div>
+    <div class="output" id="plinkoOutput"></div>
+  </div>
+
+  <!-- ROULETTE -->
+  <div class="game-container" id="roulette">
+    <h1>🎯 Roulette</h1>
+    <canvas id="wheelCanvas" width="500" height="500"></canvas>
+    <div><button onclick="spinWheel()">🎰 Spin</button></div>
+    <p id="resultText"></p>
+  </div>
+
+  <script>
+    // Game switching
+    function switchGame(gameId) {
+      document.querySelectorAll('.game-container').forEach(div => div.classList.remove('active'));
+      document.getElementById(gameId).classList.add('active');
+    }
+
+    // Slot logic
+    const symbols = ["🍒", "🍋", "🍇", "🍊", "🔔"];
+    const reels = [
+      document.getElementById("reel1"),
+      document.getElementById("reel2"),
+      document.getElementById("reel3")
+    ];
+    const resultText = document.getElementById("result");
+    const balanceDisplay = document.getElementById("balance");
+    let balance = 1000;
+
+    function getRandomSymbol() {
+      return symbols[Math.floor(Math.random() * symbols.length)];
+    }
+
+    function spin() {
+      if (balance < 100) {
+        resultText.innerText = "❌ Not enough coins!";
+        return;
+      }
+
+      balance -= 100;
+      balanceDisplay.innerText = balance;
+      resultText.innerText = "";
+
+      const spinResults = [];
+
+      reels.forEach((reel, index) => {
+        const symbol = getRandomSymbol();
+        spinResults.push(symbol);
+        reel.innerHTML = `<span style="animation-delay: ${index * 0.1}s">${symbol}</span>`;
+      });
+
+      setTimeout(() => {
+        const didWin = Math.random() < 0.1;
+        if (didWin) {
+          resultText.innerText = "🎉 You WIN! +500 coins!";
+          balance += 500;
+        } else {
+          resultText.innerText = "😢 No win. Try again!";
+        }
+        balanceDisplay.innerText = balance;
+      }, 1000);
+    }
+
+    // Plinko logic
+    const plinkoGrid = document.getElementById("plinkoGrid");
+    const slotTray = document.getElementById("slotTray");
+    const plinkoBalanceDisplay = document.getElementById("plinkoBalance");
+    let plinkoBalance = 1000;
+
+    function playGame() {
+      const bet = parseInt(document.getElementById("betAmount").value);
+      if (isNaN(bet) || bet <= 0 || bet > plinkoBalance) {
+        alert("Invalid bet");
+        return;
+      }
+
+      plinkoBalance -= bet;
+      plinkoBalanceDisplay.innerText = plinkoBalance;
+
+      const ball = document.createElement("div");
+      ball.className = "ball";
+      plinkoGrid.appendChild(ball);
+
+      let row = 0;
+      let col = 3;
+      let interval = setInterval(() => {
+        if (row < 7) {
+          const shift = Math.random() < 0.5 ? -1 : 1;
+          col += shift;
+          col = Math.max(0, Math.min(6, col));
+          ball.style.left = (col * 45 + 10) + "px";
+          ball.style.top = (row * 40) + "px";
+          row++;
+        } else {
+          clearInterval(interval);
+          const payouts = [0, 1, 2, 5, 2, 1, 0];
+          const winnings = bet * payouts[col];
+          plinkoBalance += winnings;
+          plinkoBalanceDisplay.innerText = plinkoBalance;
+          document.getElementById("plinkoOutput").innerText = winnings > 0
+            ? `🎉 You won ${winnings} coins!`
+            : "😢 No payout. Try again!";
+        }
+      }, 300);
+    }
+
+    // Roulette logic
+    const canvas = document.getElementById("wheelCanvas");
+    const ctx = canvas.getContext("2d");
+    const resultTextRoulette = document.getElementById("resultText");
+    let angle = 0;
+    const sectors = 12;
+    const colors = ["#FF0000", "#000000"];
+    const labels = Array.from({ length: sectors }, (_, i) => i + 1);
+
+    function drawWheel() {
+      const radius = canvas.width / 2;
+      const arc = (2 * Math.PI) / sectors;
+
+      for (let i = 0; i < sectors; i++) {
+        ctx.beginPath();
+        ctx.fillStyle = colors[i % 2];
+        ctx.moveTo(radius, radius);
+        ctx.arc(radius, radius, radius, arc * i, arc * (i + 1));
+        ctx.lineTo(radius, radius);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "16px Arial";
+        ctx.fillText(labels[i], radius + Math.cos(arc * (i + 0.5)) * 140 - 10, radius + Math.sin(arc * (i + 0.5)) * 140 + 5);
+      }
+    }
+
+    function spinWheel() {
+      const spinTime = 3000;
+      const finalAngle = angle + Math.random() * 360 + 360 * 5;
+      const start = performance.now();
+
+      function animate(time) {
+        const elapsed = time - start;
+        const progress = Math.min(elapsed / spinTime, 1);
+        angle = finalAngle * progress;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(angle * Math.PI / 180);
+        ctx.translate(-canvas.width / 2, -canvas.height / 2);
+        drawWheel();
+        ctx.restore();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          const sector = Math.floor((360 - (angle % 360)) / (360 / sectors)) % sectors;
+          resultTextRoulette.innerText = `You landed on ${labels[sector]}!`;
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    drawWheel();
+  </script>
+</body>
+</html>
